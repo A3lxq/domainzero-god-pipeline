@@ -31,6 +31,18 @@ for i in $(seq 1 30); do
     if timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/389" 2>/dev/null; then break; fi
     sleep 1
 done
+# Plain LDAP (389) accepting connections doesn't mean LDAPS (636) is
+# ready yet too -- samba brings its listeners up in its own order, and
+# the gap between them widens under a slow/loaded host (confirmed
+# directly: a fixed 2s sleep here was enough on a fast native Docker
+# host but not under nested emulation, where ldapmodify below hit
+# "Can't contact LDAP server" and, with this script's own `set -e`,
+# took the whole container down with it). Wait on 636 specifically,
+# with a longer budget, instead of guessing a fixed extra delay.
+for i in $(seq 1 60); do
+    if timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/636" 2>/dev/null; then break; fi
+    sleep 1
+done
 sleep 2
 
 BASE_DN="DC=domainzero,DC=local"
@@ -42,9 +54,20 @@ changetype: modify
 replace: description
 description: ${value}
 EOF
-    LDAPTLS_REQCERT=never ldapmodify -x \
-        -D "CN=Administrator,CN=Users,${BASE_DN}" -w "${ADMIN_BOOTSTRAP_PASSWORD}" \
-        -H ldaps://127.0.0.1 -f /tmp/mod.ldif >/dev/null
+    # Retried, not just a single attempt -- the LDAPS listener can
+    # still refuse the first connection or two right after the port
+    # itself starts accepting TCP, same class of startup race as the
+    # wait loop above.
+    for i in $(seq 1 15); do
+        if LDAPTLS_REQCERT=never ldapmodify -x \
+            -D "CN=Administrator,CN=Users,${BASE_DN}" -w "${ADMIN_BOOTSTRAP_PASSWORD}" \
+            -H ldaps://127.0.0.1 -f /tmp/mod.ldif >/dev/null 2>/tmp/ldapmodify_err.log; then
+            return 0
+        fi
+        sleep 2
+    done
+    cat /tmp/ldapmodify_err.log >&2
+    return 1
 }
 
 # Flag 4: ci-viewer's own description, readable only once authenticated

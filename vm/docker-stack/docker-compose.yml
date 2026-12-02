@@ -1,0 +1,80 @@
+services:
+  ad-dc:
+    build:
+      context: .
+      dockerfile: docker/ad-dc/Dockerfile
+    container_name: meridian-pipeline-ad-dc
+    cap_add:
+      - SYS_ADMIN
+      - NET_ADMIN
+    environment:
+      - CTF_SECRET=${CTF_SECRET}
+    # No published ports -- internal-only. ci-app's own pipeline-ops SSH
+    # shell (published) is the only network path onto this host, same
+    # as ci-runner below. See vm/README.md.
+    networks:
+      - pipeline-net
+
+  ci-runner:
+    build:
+      context: .
+      dockerfile: docker/ci-runner/Dockerfile
+    container_name: meridian-pipeline-ci-runner
+    environment:
+      - CTF_SECRET=${CTF_SECRET}
+    volumes:
+      # INTENTIONALLY present, and the box's final intended privilege
+      # escalation: real access to the Docker daemon running this whole
+      # lab, i.e. a genuine container-escape primitive. This is THIS
+      # VM's OWN docker.sock -- a full escape only ever hands a player
+      # control of their own disposable VM. Never do this on anything
+      # but your own isolated lab host.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - pipeline-net
+
+  ci-app:
+    build:
+      context: .
+      dockerfile: docker/ci-app/Dockerfile
+    container_name: meridian-pipeline-ci-app
+    environment:
+      - CTF_SECRET=${CTF_SECRET}
+    ports:
+      - "8080:8080"
+      # Container's own sshd (pipeline-ops, the debug-shell account) --
+      # remapped off the VM's own host port 22, which ctfbuilder's real
+      # sshd already owns. 2226 chosen to match boot-vm.sh's own QEMU
+      # hostfwd rule for this same port.
+      - "2226:22"
+    networks:
+      - pipeline-net
+    depends_on:
+      - ad-dc
+      - ci-runner
+
+  # One-shot: populates the host-secrets volume, then exits. Not part of
+  # the attack surface itself -- this is the box's own setup step,
+  # equivalent to "a real host administrator already put this here."
+  # Reuses ad-dc's own image with a different entrypoint, same as the
+  # orchestrator's own nested bring-up does.
+  init:
+    build:
+      context: .
+      dockerfile: docker/ad-dc/Dockerfile
+    environment:
+      - CTF_SECRET=${CTF_SECRET}
+    entrypoint: ["/opt/init_hostsecrets.sh"]
+    volumes:
+      - host-secrets:/hostsecrets
+    networks:
+      - pipeline-net
+    restart: "no"
+
+networks:
+  pipeline-net:
+    driver: bridge
+
+volumes:
+  host-secrets:
+    name: meridian-pipeline-host-secrets
