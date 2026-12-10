@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Pipeline Dashboard{% endblock %}
+{% block content %}
+  <h1>Pipeline Dashboard <span class="badge">passing</span></h1>
+  <!-- {{ flag1 }} -->
+  <p class="meta">Nightly builds, triggered manually or on schedule.</p>
+  <div class="card">
+    <p>See the <a href="{{ url_for('docs') }}">docs</a>. Log in with your
+    directory credentials at <code>POST /api/login</code>.</p>
+  </div>
+{% endblock %}

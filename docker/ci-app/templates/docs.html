@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Docs{% endblock %}
+{% block content %}
+  <h1>Pipeline Dashboard Docs</h1>
+  <!-- {{ flag2 }} -->
+  <div class="card">
+    <p>Login uses your Meridian Systems directory account.</p>
+    <p>Once logged in, <code>GET /jobs/nightly-build</code> shows the
+    nightly build job, and <code>POST /jobs/nightly-build/run</code>
+    with a <code>target</code> parameter runs a connectivity check
+    against it before the real build kicks off.</p>
+  </div>
+  <h2>Debug access</h2>
+  <div class="card">
+    <p>Debug shell access for pipeline troubleshooting: <code>ssh
+    pipeline-ops@this-host</code>, password <code>Debug-Shell-77!</code>
+    &mdash; shared account, don't leave anything sensitive on it.</p>
+  </div>
+{% endblock %}

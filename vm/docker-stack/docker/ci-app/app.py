@@ -13,7 +13,7 @@ execution inside one disposable box.
 import os
 
 import requests
-from flask import Flask, jsonify, redirect, request, session
+from flask import Flask, jsonify, redirect, render_template, request, session
 from ldap3 import ALL, Connection, Server, Tls
 import ssl
 
@@ -34,30 +34,12 @@ def flag(n):
 
 @app.route("/")
 def index():
-    return f"""<!DOCTYPE html><html><head><title>Meridian Systems -- CI/CD Pipeline</title></head>
-    <body>
-    <h1>Meridian Systems -- Pipeline Dashboard</h1>
-    <!-- {flag(1)} -->
-    <p>See the <a href="/docs">docs</a>. Log in with your directory
-    credentials at <code>POST /api/login</code>.</p>
-    </body></html>"""
+    return render_template("index.html", flag1=flag(1))
 
 
 @app.route("/docs")
 def docs():
-    return f"""<!DOCTYPE html><html><head><title>Docs</title></head>
-    <body>
-    <h1>Pipeline Dashboard Docs</h1>
-    <!-- {flag(2)} -->
-    <p>Login uses your Meridian Systems directory account.</p>
-    <p>Once logged in, <code>GET /jobs/nightly-build</code> shows the
-    nightly build job, and <code>POST /jobs/nightly-build/run</code>
-    with a <code>target</code> parameter runs a connectivity check
-    against it before the real build kicks off.</p>
-    <p>Debug shell access for pipeline troubleshooting: <code>ssh
-    pipeline-ops@this-host</code>, password <code>Debug-Shell-77!</code>
-    -- shared account, don't leave anything sensitive on it.</p>
-    </body></html>"""
+    return render_template("docs.html", flag2=flag(2))
 
 
 @app.route("/api/login", methods=["POST"])
@@ -90,17 +72,7 @@ def _require_login():
 def nightly_build():
     if not _require_login():
         return jsonify({"error": "login required"}), 401
-    return f"""<!DOCTYPE html><html><head><title>nightly-build</title></head>
-    <body>
-    <h1>Job: nightly-build</h1>
-    <!-- {flag(5)} -->
-    <p>Runs a connectivity check against <code>target</code> before
-    kicking off the real build.</p>
-    <form method="POST" action="/jobs/nightly-build/run">
-      <input name="target" placeholder="hostname">
-      <button type="submit">Run</button>
-    </form>
-    </body></html>"""
+    return render_template("job.html", flag5=flag(5))
 
 
 @app.route("/jobs/nightly-build/run", methods=["POST"])

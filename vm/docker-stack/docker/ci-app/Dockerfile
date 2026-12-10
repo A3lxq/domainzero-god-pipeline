@@ -11,6 +11,8 @@ RUN pip install --no-cache-dir -r /opt/app/requirements.txt
 
 COPY docker/ci-app/generate_flags.py /opt/app/generate_flags.py
 COPY docker/ci-app/app.py /opt/app/app.py
+COPY docker/ci-app/templates/ /opt/app/templates/
+COPY docker/ci-app/static/ /opt/app/static/
 COPY docker/ci-app/entrypoint.sh /opt/entrypoint.sh
 RUN chmod +x /opt/entrypoint.sh
 

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}nightly-build{% endblock %}
+{% block content %}
+  <h1>Job: nightly-build <span class="badge">passing</span></h1>
+  <!-- {{ flag5 }} -->
+  <div class="card">
+    <p>Runs a connectivity check against <code>target</code> before
+    kicking off the real build.</p>
+    <form id="run-form" class="run-form" method="POST" action="{{ url_for('nightly_build_run') }}">
+      <input type="text" name="target" placeholder="hostname">
+      <button type="submit" class="btn-primary">Run</button>
+    </form>
+    <div id="console" class="console"></div>
+  </div>
+  <script>
+    document.getElementById("run-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const out = document.getElementById("console");
+      out.textContent = "running...";
+      fetch(this.action, { method: "POST", body: new FormData(this) })
+        .then((r) => r.json())
+        .then((data) => { out.textContent = JSON.stringify(data, null, 2); })
+        .catch((err) => { out.textContent = "error: " + err; });
+    });
+  </script>
+{% endblock %}
