@@ -37,6 +37,10 @@ instance with no prior "already-compromised" state from another box,
 and this game's own Legendary tier already owns the real
 ACL-abuse-to-domain-admin mechanic.
 
+> "GHOST-0 was never closed. Whoever opened that ticket thought it was
+> one account. It wasn't." — see [`STORY.md`](STORY.md) for the full
+> case file.
+
 ## Running it
 
 This box is built and provisioned per-team by
@@ -56,3 +60,7 @@ docker build -f docker/ad-dc/Dockerfile -t ctf-boxes/domainzero-god-pipeline-ad-
 docker build -f docker/ci-app/Dockerfile -t ctf-boxes/domainzero-god-pipeline-ci-app:latest .
 docker build -f docker/ci-runner/Dockerfile -t ctf-boxes/domainzero-god-pipeline-ci-runner:latest .
 ```
+
+## More
+
+- [`STORY.md`](STORY.md) — the in-universe case file
